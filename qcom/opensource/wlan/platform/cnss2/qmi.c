@@ -5,6 +5,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/soc/qcom/qmi.h>
 
 #include "bus.h"
@@ -699,6 +700,29 @@ static char *cnss_bdf_type_to_str(enum cnss_bdf_type bdf_type)
 	}
 }
 
+static bool cnss_use_fuxi_m3_bdf(void)
+{
+	struct device_node *node;
+	const char *model, *bootargs;
+	bool match;
+
+	node = of_find_node_by_path("/");
+	match = !of_property_read_string(node, "model", &model) &&
+		!strcmp(model, "Qualcomm Technologies, Inc. 8550 fuxi");
+	of_node_put(node);
+	if (!match)
+		return false;
+
+	/* This hardware ID uses the China M3 board data in the stock driver. */
+	node = of_find_node_by_path("/chosen");
+	match = !of_property_read_string(node, "bootargs", &bootargs) &&
+		strstr(bootargs, " hwid.project=2 ") &&
+		strstr(bootargs, " hwid.hwid_value=589824 ");
+	of_node_put(node);
+
+	return match;
+}
+
 static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 				  u32 bdf_type, char *filename,
 				  u32 filename_len)
@@ -713,6 +737,8 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 			if (plat_priv->chip_info.chip_id & CHIP_ID_GF_MASK)
 				snprintf(filename_tmp, filename_len,
 					 ELF_BDF_FILE_NAME_GF);
+			else if (cnss_use_fuxi_m3_bdf())
+				snprintf(filename_tmp, filename_len, "bd_m3.elf");
 			else
 				snprintf(filename_tmp, filename_len,
 					 ELF_BDF_FILE_NAME);
