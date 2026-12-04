@@ -12,6 +12,7 @@
 #include "main.h"
 #include "qmi.h"
 #include "genl.h"
+#include "hwid.h"
 
 #define WLFW_SERVICE_INS_ID_V01		1
 #define WLFW_CLIENT_ID			0x4b4e454c
@@ -20,11 +21,26 @@
 #define ELF_BDF_FILE_NAME_GF		"bdwlang.elf"
 #define ELF_BDF_FILE_NAME_PREFIX	"bdwlan.e"
 #define ELF_BDF_FILE_NAME_GF_PREFIX	"bdwlang.e"
+#define ELF_BDF_FILE_NAME_M2		"bd_m2.elf"
+#define ELF_BDF_FILE_NAME_M2_GLOBAL	"bd_m2gl.elf"
+#define ELF_BDF_FILE_NAME_M3		"bd_m3.elf"
+#define ELF_BDF_FILE_NAME_M3_GLOBAL	"bd_m3gl.elf"
+#define ELF_BDF_FILE_NAME_M11			"bd_m11.elf"
+#define ELF_BDF_FILE_NAME_M11_GLOBAL	"bd_m11gl.elf"
+#define ELF_BDF_FILE_NAME_M1			"bd_m1.elf"
+#define ELF_BDF_FILE_NAME_M1_GLOBAL		"bd_m1gl.elf"
+#define ELF_BDF_FILE_NAME_M18			"bd_m18.elf"
+#define ELF_BDF_FILE_NAME_M18_GLOBAL	"bd_m18gl.elf"
+#define ELF_BDF_FILE_NAME_N11			"bd_n11.elf"
+#define ELF_BDF_FILE_NAME_N11_GLOBAL	"bd_n11gl.elf"
+#define ELF_BDF_FILE_NAME_N81A			"bd_n81a.elf"
+#define ELF_BDF_FILE_NAME_N81A_GLOBAL	"bd_n81agl.elf"
 #define BIN_BDF_FILE_NAME		"bdwlan.bin"
 #define BIN_BDF_FILE_NAME_GF		"bdwlang.bin"
 #define BIN_BDF_FILE_NAME_PREFIX	"bdwlan.b"
 #define BIN_BDF_FILE_NAME_GF_PREFIX	"bdwlang.b"
 #define REGDB_FILE_NAME			"regdb.bin"
+#define REGDB_FILE_NAME_XIAOMI		"regdb_xiaomi.bin"
 #define HDS_FILE_NAME			"hds.bin"
 #define CHIP_ID_GF_MASK			0x10
 
@@ -705,6 +721,10 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 {
 	char filename_tmp[MAX_FIRMWARE_NAME_LEN];
 	int ret = 0;
+	uint32_t hw_platform_ver = 0;
+	uint32_t hw_country_ver = 0;
+	hw_country_ver = get_hw_country_version();
+	hw_platform_ver = get_hw_version_platform();
 
 	switch (bdf_type) {
 	case CNSS_BDF_ELF:
@@ -713,9 +733,61 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 			if (plat_priv->chip_info.chip_id & CHIP_ID_GF_MASK)
 				snprintf(filename_tmp, filename_len,
 					 ELF_BDF_FILE_NAME_GF);
-			else
-				snprintf(filename_tmp, filename_len,
-					 ELF_BDF_FILE_NAME);
+			else {
+				if (hw_platform_ver == HARDWARE_PROJECT_M2) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M2_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M2);
+				} else if (hw_platform_ver == HARDWARE_PROJECT_M3) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M3_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M3);
+				} else if (hw_platform_ver == HARDWARE_PROJECT_M11) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M11_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M11);
+				} else if (hw_platform_ver == HARDWARE_PROJECT_M1) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M1_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M1);
+				} else if (hw_platform_ver == HARDWARE_PROJECT_M18) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M18_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_M18);
+				} else if (hw_platform_ver == HARDWARE_PROJECT_N11) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_N11_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_N11);
+				} else if (hw_platform_ver == HARDWARE_PROJECT_N81A) {
+					if ((uint32_t)CountryGlobal == hw_country_ver)
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_N81A_GLOBAL);
+					else
+						snprintf(filename_tmp, filename_len,
+							ELF_BDF_FILE_NAME_N81A);
+				}
+				else
+					snprintf(filename_tmp, filename_len,
+						 ELF_BDF_FILE_NAME);
+			}
 		} else if (plat_priv->board_info.board_id < 0xFF) {
 			if (plat_priv->chip_info.chip_id & CHIP_ID_GF_MASK)
 				snprintf(filename_tmp, filename_len,
@@ -757,7 +829,7 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 		}
 		break;
 	case CNSS_BDF_REGDB:
-		snprintf(filename_tmp, filename_len, REGDB_FILE_NAME);
+		snprintf(filename_tmp, filename_len, REGDB_FILE_NAME_XIAOMI);
 		break;
 	case CNSS_BDF_HDS:
 		snprintf(filename_tmp, filename_len, HDS_FILE_NAME);
