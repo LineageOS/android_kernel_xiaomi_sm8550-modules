@@ -370,9 +370,9 @@ struct cam_ois_opcode {
 #if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 	__u8 fw_addr_type;
 	__u8 is_addr_increase;
-	__u8 customized_ois_flag;
 	__u16 fw_download_type;
 	__u32 fw_version;
+	__u8 customized_ois_flag;
 #endif
 } __attribute__((packed));
 
