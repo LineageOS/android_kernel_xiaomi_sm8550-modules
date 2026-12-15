@@ -1160,113 +1160,7 @@ static char *__cam_isp_ife_sfe_resource_handle_id_to_type(
 
 static bool __cam_isp_is_deferred_mismatch_res(uint32_t resource_handle)
 {
-	switch (resource_handle) {
-	case 0x6001:
-	case CAM_ISP_IFE_OUT_RES_2PD:
-	case CAM_ISP_IFE_OUT_RES_PREPROCESS_2PD:
-		return true;
-	default:
-		return false;
-	}
-}
-
-static bool __cam_isp_is_ignored_aux_res(uint32_t resource_handle)
-{
-	switch (resource_handle) {
-#if defined(CONFIG_TARGET_PRODUCT_ISHTAR)
-	case CAM_ISP_IFE_OUT_RES_RDI_0:
-#endif
-	case CAM_ISP_IFE_OUT_RES_2PD:
-	case CAM_ISP_IFE_OUT_RES_PREPROCESS_2PD:
-	case CAM_ISP_IFE_OUT_RES_PDAF_PARSED_DATA:
-		return true;
-	default:
-		return false;
-	}
-}
-
-static bool __cam_isp_is_missing_aux_res(uint32_t resource_handle)
-{
-	switch (resource_handle) {
-#if defined(CONFIG_TARGET_PRODUCT_ISHTAR)
-	case CAM_ISP_IFE_OUT_RES_RDI_0:
-#endif
-	case CAM_ISP_IFE_OUT_RES_2PD:
-	case CAM_ISP_IFE_OUT_RES_PREPROCESS_2PD:
-	case CAM_ISP_IFE_OUT_RES_PDAF_PARSED_DATA:
-		return true;
-	default:
-		return false;
-	}
-}
-
-static void __cam_isp_ctx_prune_ignored_aux_fences(
-	struct cam_isp_context *ctx_isp,
-	struct cam_ctx_request *req)
-{
-#if defined(CONFIG_TARGET_PRODUCT_ISHTAR)
-	int i, out_idx, rc;
-	bool put_ref;
-	struct cam_context *ctx = ctx_isp->base;
-	struct cam_isp_ctx_req *req_isp =
-		(struct cam_isp_ctx_req *)req->req_priv;
-
-	for (i = 0, out_idx = 0; i < req_isp->num_fence_map_out; i++) {
-		if (!__cam_isp_is_ignored_aux_res(
-			req_isp->fence_map_out[i].resource_handle)) {
-			if (out_idx != i)
-				req_isp->fence_map_out[out_idx] =
-					req_isp->fence_map_out[i];
-			out_idx++;
-			continue;
-		}
-
-		CAM_DBG(CAM_ISP,
-			"Prune ishtar aux fence req %llu res 0x%x sync 0x%x ctx %u",
-			req->request_id,
-			req_isp->fence_map_out[i].resource_handle,
-			req_isp->fence_map_out[i].sync_id,
-			ctx->ctx_id);
-
-		if (req_isp->fence_map_out[i].sync_id != -1) {
-			put_ref = false;
-			rc = cam_sync_get_obj_ref(req_isp->fence_map_out[i].sync_id);
-			if (!rc) {
-				put_ref = true;
-			} else {
-				CAM_INFO_RATE_LIMIT(CAM_ISP,
-					"Failed to get pruned aux sync ref req %llu res 0x%x sync 0x%x rc %d",
-					req->request_id,
-					req_isp->fence_map_out[i].resource_handle,
-					req_isp->fence_map_out[i].sync_id, rc);
-				continue;
-			}
-
-			rc = cam_sync_signal(req_isp->fence_map_out[i].sync_id,
-				CAM_SYNC_STATE_SIGNALED_SUCCESS,
-				CAM_SYNC_COMMON_EVENT_SUCCESS);
-			if (rc)
-				CAM_INFO_RATE_LIMIT(CAM_ISP,
-					"Failed to signal pruned aux fence req %llu res 0x%x sync 0x%x rc %d",
-					req->request_id,
-					req_isp->fence_map_out[i].resource_handle,
-					req_isp->fence_map_out[i].sync_id, rc);
-
-			if (put_ref && cam_sync_put_obj_ref(
-				req_isp->fence_map_out[i].sync_id))
-				CAM_INFO_RATE_LIMIT(CAM_ISP,
-					"Failed to put pruned aux sync ref req %llu res 0x%x sync 0x%x",
-					req->request_id,
-					req_isp->fence_map_out[i].resource_handle,
-					req_isp->fence_map_out[i].sync_id);
-		}
-	}
-
-	req_isp->num_fence_map_out = out_idx;
-#else
-	(void)ctx_isp;
-	(void)req;
-#endif
+	return resource_handle == 0x6001;
 }
 
 static const char *__cam_isp_tfe_resource_handle_id_to_type(
@@ -1795,74 +1689,6 @@ static int __cam_isp_ctx_handle_buf_done_for_req_list(
 	return rc;
 }
 
-static bool __cam_isp_ctx_only_missing_aux(
-	struct cam_isp_ctx_req *req_isp)
-{
-	int i;
-	uint32_t missing_cnt = 0;
-
-	for (i = 0; i < req_isp->num_fence_map_out; i++) {
-		if (req_isp->fence_map_out[i].sync_id == -1)
-			continue;
-
-		if (!__cam_isp_is_missing_aux_res(
-			req_isp->fence_map_out[i].resource_handle))
-			return false;
-
-		missing_cnt++;
-	}
-
-	return missing_cnt &&
-		((req_isp->num_acked + missing_cnt) ==
-		req_isp->num_fence_map_out);
-}
-
-static int __cam_isp_ctx_complete_missing_aux(
-	struct cam_isp_context *ctx_isp,
-	struct cam_ctx_request *req)
-{
-	int i, rc = 0;
-	struct cam_isp_ctx_req *req_isp =
-		(struct cam_isp_ctx_req *)req->req_priv;
-	struct cam_context *ctx = ctx_isp->base;
-
-	for (i = 0; i < req_isp->num_fence_map_out; i++) {
-		if (req_isp->fence_map_out[i].sync_id == -1)
-			continue;
-
-		if (!__cam_isp_is_missing_aux_res(
-			req_isp->fence_map_out[i].resource_handle))
-			continue;
-
-		CAM_DBG(CAM_ISP,
-			"Complete missing recoverable ack req %llu res 0x%x sync 0x%x ctx %u",
-			req->request_id,
-			req_isp->fence_map_out[i].resource_handle,
-			req_isp->fence_map_out[i].sync_id,
-			ctx->ctx_id);
-
-		rc = cam_sync_signal(req_isp->fence_map_out[i].sync_id,
-			CAM_SYNC_STATE_SIGNALED_SUCCESS,
-			CAM_SYNC_COMMON_EVENT_SUCCESS);
-		if (rc) {
-			CAM_ERR(CAM_ISP,
-				"Failed to complete recoverable sync 0x%x req %llu res 0x%x rc %d",
-				req_isp->fence_map_out[i].sync_id,
-				req->request_id,
-				req_isp->fence_map_out[i].resource_handle, rc);
-			return rc;
-		}
-
-		req_isp->fence_map_out[i].sync_id = -1;
-		req_isp->num_acked++;
-	}
-
-	if (req_isp->num_acked != req_isp->num_fence_map_out)
-		return -EAGAIN;
-
-	return __cam_isp_ctx_handle_buf_done_for_req_list(ctx_isp, req);
-}
-
 static int __cam_isp_ctx_handle_buf_done_for_request(
 	struct cam_isp_context *ctx_isp,
 	struct cam_ctx_request  *req,
@@ -2018,12 +1844,8 @@ static int __cam_isp_ctx_handle_buf_done_for_request(
 		WARN_ON(req_isp->num_acked > req_isp->num_fence_map_out);
 	}
 
-	if (req_isp->num_acked != req_isp->num_fence_map_out) {
-		if (__cam_isp_ctx_only_missing_aux(req_isp))
-			return __cam_isp_ctx_complete_missing_aux(ctx_isp, req);
-
+	if (req_isp->num_acked != req_isp->num_fence_map_out)
 		return rc;
-	}
 
 	rc = __cam_isp_ctx_handle_buf_done_for_req_list(ctx_isp, req);
 	return rc;
@@ -2124,8 +1946,6 @@ static int __cam_isp_ctx_handle_deferred_buf_done_in_bubble(
 
 	if (req_isp->num_acked == req_isp->num_fence_map_out)
 		rc = __cam_isp_ctx_handle_buf_done_for_req_list(ctx_isp, req);
-	else if (__cam_isp_ctx_only_missing_aux(req_isp))
-		rc = __cam_isp_ctx_complete_missing_aux(ctx_isp, req);
 
 	return rc;
 }
@@ -2400,12 +2220,8 @@ static int __cam_isp_ctx_handle_buf_done_for_request_verify_addr(
 			req_isp->num_fence_map_out, ctx->ctx_id);
 	}
 
-	if (req_isp->num_acked != req_isp->num_fence_map_out) {
-		if (__cam_isp_ctx_only_missing_aux(req_isp))
-			return __cam_isp_ctx_complete_missing_aux(ctx_isp, req);
-
+	if (req_isp->num_acked != req_isp->num_fence_map_out)
 		return rc;
-	}
 
 	rc = __cam_isp_ctx_handle_buf_done_for_req_list(ctx_isp, req);
 	return rc;
@@ -4812,26 +4628,13 @@ static int __cam_isp_ctx_apply_req_in_activated_state(
 			__cam_isp_ctx_handle_buf_done_fail_log(
 				active_req->request_id, active_req_isp,
 				ctx_isp->isp_device_type);
-
-			if (__cam_isp_ctx_only_missing_aux(active_req_isp)) {
-				rc = __cam_isp_ctx_complete_missing_aux(
-					ctx_isp, active_req);
-				if (rc)
-					goto end;
-
-				CAM_WARN_RATE_LIMIT(CAM_ISP,
-					"Recovered congestion by completing missing recoverable outputs req %llu ctx %u",
-					active_req->request_id, ctx->ctx_id);
-				goto congestion_recovered;
-			}
 		}
 
 		rc = -EFAULT;
 		goto end;
-		}
+	}
 
-congestion_recovered:
-		req_isp->bubble_report = apply->report_if_bubble;
+	req_isp->bubble_report = apply->report_if_bubble;
 
 	/*
 	 * Reset all buf done/bubble flags for the req being applied
@@ -6648,8 +6451,6 @@ static int __cam_isp_ctx_config_dev_in_top_state(
 	req->pf_data.req = req;
 	req->packet = packet;
 	req->request_id = packet->header.request_id;
-
-	__cam_isp_ctx_prune_ignored_aux_fences(ctx_isp, req);
 
 	for (i = 0; i < req_isp->num_fence_map_out; i++) {
 		rc = cam_sync_get_obj_ref(req_isp->fence_map_out[i].sync_id);
