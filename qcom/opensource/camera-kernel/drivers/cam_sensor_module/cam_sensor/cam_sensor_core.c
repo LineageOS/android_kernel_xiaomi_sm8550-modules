@@ -1685,14 +1685,6 @@ int cam_sensor_publish_dev_info(struct cam_req_mgr_device_info *info)
 		info->p_delay = CAM_PIPELINE_DELAY_2;
 		info->m_delay = CAM_MODESWITCH_DELAY_2;
 	}
-#if defined(CONFIG_TARGET_PRODUCT_ISHTAR)
-	if (info->p_delay > CAM_PIPELINE_DELAY_1) {
-		CAM_INFO(CAM_REQ,
-			"Clamp ishtar sensor pipeline delay %d to %d",
-			info->p_delay, CAM_PIPELINE_DELAY_1);
-		info->p_delay = CAM_PIPELINE_DELAY_1;
-	}
-#endif
 	info->trigger = CAM_TRIGGER_POINT_SOF;
 
 	CAM_DBG(CAM_REQ, "num batched frames %d p_delay is %d",
