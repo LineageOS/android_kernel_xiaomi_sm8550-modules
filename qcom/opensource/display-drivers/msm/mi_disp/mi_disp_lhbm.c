@@ -188,15 +188,10 @@ int mi_disp_lhbm_fod_allow_tx_lhbm(struct dsi_display *display,
 			}
 			DISP_INFO("%s display wake up local disp_fod kthread\n", display->display_type);
 		} else {
-			/* If the last fod fingerprint status is that the finger is pressed and
-                         * the finger is not lifted when display off,save target_brightness */
-			if (atomic_read(&lhbm_fod->target_brightness) != LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP &&
-				atomic_read(&lhbm_fod->target_brightness) != LHBM_TARGET_BRIGHTNESS_OFF_AUTH_STOP &&
-				list_empty(&lhbm_fod->event_list)) {
-				atomic_set(&lhbm_fod->disp_off_target_brightness, atomic_read(&lhbm_fod->target_brightness));
-			} else {
-				atomic_set(&lhbm_fod->disp_off_target_brightness, LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP);
-			}
+			/* Never persist a stale LHBM ON state across display off,
+			 * otherwise waking the panel can re-light the FOD circle
+			 * without an active finger press. */
+			atomic_set(&lhbm_fod->disp_off_target_brightness, LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP);
 			atomic_set(&lhbm_fod->target_brightness, LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP);
 		}
 	}
