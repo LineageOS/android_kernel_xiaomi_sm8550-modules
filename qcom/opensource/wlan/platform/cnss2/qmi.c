@@ -770,14 +770,14 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 						snprintf(filename_tmp, filename_len,
 							ELF_BDF_FILE_NAME_M18);
 				} else if (hw_platform_ver == HARDWARE_PROJECT_N11) {
-					if ((uint32_t)CountryGlobal == hw_country_ver)
+					if ((uint32_t)CountryCN != hw_country_ver)
 						snprintf(filename_tmp, filename_len,
 							ELF_BDF_FILE_NAME_N11_GLOBAL);
 					else
 						snprintf(filename_tmp, filename_len,
 							ELF_BDF_FILE_NAME_N11);
 				} else if (hw_platform_ver == HARDWARE_PROJECT_N81A) {
-					if ((uint32_t)CountryGlobal == hw_country_ver)
+					if ((uint32_t)CountryCN != hw_country_ver)
 						snprintf(filename_tmp, filename_len,
 							ELF_BDF_FILE_NAME_N81A_GLOBAL);
 					else
