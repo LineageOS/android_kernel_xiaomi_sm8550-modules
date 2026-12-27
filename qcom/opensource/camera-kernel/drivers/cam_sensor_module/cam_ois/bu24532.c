@@ -1166,6 +1166,7 @@ int bu24532_ois_pkt_download(struct cam_ois_ctrl_t *o_ctrl)
 		}
 		else
 		{
+#if defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 			if (o_ctrl->i2c_postinit_data.is_settings_valid == 1) {
 				rc = bu24532_ois_apply_settings(o_ctrl,
 					&o_ctrl->i2c_postinit_data);
@@ -1186,6 +1187,7 @@ int bu24532_ois_pkt_download(struct cam_ois_ctrl_t *o_ctrl)
 					CAM_DBG(CAM_OIS, "OIS postinit settings success");
 				}
 			}
+#endif
 
 			if (o_ctrl->is_ois_calib) {
 				rc = bu24532_ois_apply_settings(o_ctrl,
