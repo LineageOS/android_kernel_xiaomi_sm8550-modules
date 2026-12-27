@@ -16,12 +16,13 @@
 #include "cam_common_util.h"
 #include "cam_packet_util.h"
 #include "camera_main.h"
+#if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 #include "xiaomi_flash_ois.h"
-
 #include "sem1217s.h"
 
 static int semco_ois_fw_update_op = 1;
 module_param(semco_ois_fw_update_op, int, 0644);
+#endif
 
 int32_t cam_ois_construct_default_power_setting(
 	struct cam_sensor_power_ctrl_t *power_info)
@@ -800,7 +801,6 @@ static int32_t ois_parklens_thread_stop(
 
 #if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 #define OIS_TRANS_SIZE 256
-#endif
 
 static int cam_sem1217s_ois_fw_download(struct cam_ois_ctrl_t *o_ctrl);
 
@@ -848,6 +848,7 @@ static int cam_ois_try_custom_pkt_download(struct cam_ois_ctrl_t *o_ctrl,
 
 	return 0;
 }
+#endif
 
 static int cam_ois_slaveInfo_pkt_parser(struct cam_ois_ctrl_t *o_ctrl,
 	uint32_t *cmd_buf, size_t len)
@@ -1135,6 +1136,7 @@ release_firmware:
 	return rc;
 }
 
+#if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 static int cam_sem1217s_ois_fw_download(struct cam_ois_ctrl_t *o_ctrl)
 {
 	uint8_t             txdata[TX_BUFFER_SIZE] = {0};
@@ -1412,11 +1414,13 @@ memory_free:
 
 	return rc;
 }
+#endif
 
 static int cam_ois_fw_download(struct cam_ois_ctrl_t *o_ctrl)
 {
 	int32_t   rc  = 0;
 
+#if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 	switch (o_ctrl->opcode.fw_download_type){
 		case 1217:
 			CAM_DBG(CAM_OIS, "Apply sem1217s OIS firmware update function");
@@ -1428,6 +1432,9 @@ static int cam_ois_fw_download(struct cam_ois_ctrl_t *o_ctrl)
 			rc = cam_default_ois_fw_download(o_ctrl);
 			break;
 	}
+#else
+	rc = cam_default_ois_fw_download(o_ctrl);
+#endif
 
 	return rc;
 }
@@ -1669,6 +1676,7 @@ static int cam_ois_pkt_parse(struct cam_ois_ctrl_t *o_ctrl, void *arg)
 				goto end;
 			}
 		}
+#if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 		if (o_ctrl->opcode.customized_ois_flag) {
 			rc = cam_ois_try_custom_pkt_download(o_ctrl,
 				&custom_handler_used);
@@ -1686,6 +1694,7 @@ static int cam_ois_pkt_parse(struct cam_ois_ctrl_t *o_ctrl, void *arg)
 				o_ctrl->cam_ois_state = CAM_OIS_CONFIG;
 			}
 		}
+#endif
 
 		if (!custom_handler_used) {
 			if (o_ctrl->i2c_fwinit_data.is_settings_valid == 1) {
@@ -1847,6 +1856,7 @@ static int cam_ois_pkt_parse(struct cam_ois_ctrl_t *o_ctrl, void *arg)
 
 		o_ctrl->is_second_init = true;
 		custom_handler_used = false;
+#if defined(CONFIG_TARGET_PRODUCT_FUXI) || defined(CONFIG_TARGET_PRODUCT_NUWA) || defined(CONFIG_TARGET_PRODUCT_ISHTAR)
 		if (o_ctrl->opcode.customized_ois_flag) {
 			rc = cam_ois_try_custom_pkt_download(o_ctrl,
 				&custom_handler_used);
@@ -1855,6 +1865,7 @@ static int cam_ois_pkt_parse(struct cam_ois_ctrl_t *o_ctrl, void *arg)
 				goto pwr_dwn;
 			}
 		}
+#endif
 
 		if (o_ctrl->i2c_calib_data.is_settings_valid == 1)
 			delete_request(&o_ctrl->i2c_calib_data);
