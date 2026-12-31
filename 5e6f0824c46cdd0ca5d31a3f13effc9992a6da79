@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0f51e9f6_69de1a7e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34560
+      },
+      "writtenOn": "2026-12-31T04:55:22Z",
+      "side": 1,
+      "message": "Mark: need clean up and adapt for other mi8550 devices.",
+      "revId": "5e6f0824c46cdd0ca5d31a3f13effc9992a6da79",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
