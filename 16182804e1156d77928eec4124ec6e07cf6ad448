@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "efbc1c05_8b5285e6",
+        "filename": "st/opensource/driver/nfc/st21nfc.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 23,
+      "author": {
+        "id": 34560
+      },
+      "writtenOn": "2026-12-31T05:41:26Z",
+      "side": 1,
+      "message": "Repeated macro definitions",
+      "revId": "16182804e1156d77928eec4124ec6e07cf6ad448",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
